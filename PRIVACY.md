@@ -1,0 +1,3 @@
+# Privacy commitments (design requirements)
+
+Process audio locally after explicit microphone permission. Keep transient audio in memory only by default; no persistent audio recording, transcript history, telemetry, mandatory account or cloud inference. Diagnostic exports must be opt-in and scrubbed. Store pairing secrets using OS-provided secure storage where available. Allow removal of imported songs and pairing data. Use authorized lyrics and recordings only. Initial model downloads may require internet; service-time processing should not. Publish actual data flows and exceptions before releasing a build. These are design goals, not a statement of current software behavior.

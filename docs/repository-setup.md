@@ -1,0 +1,5 @@
+# Repository setup checklist (administrator)
+
+The public repository and Apache-2.0 license have been created. Enable secret scanning, push protection, private vulnerability reporting, Dependabot alerts and security updates where available; configure CodeQL after code exists. Set default workflow permissions to read-only; disallow Actions creating or approving pull requests. Pin external actions to reviewed full commit SHAs. Require status checks and independent review on main when staffing supports it, otherwise document the interim solo-maintainer review process. Do not allow force pushes or deletions. No account-wide changes or shared deployment secrets. Verify settings after applying them. Do not release artifacts until signing and provenance procedures are tested.
+
+Keep security reports and real church configurations private and isolated. Do not create shared credentials or cross-repository privileges. Review public issues, files and commit history for accidental disclosure. No paid features required by design; verify actual availability in the account.
