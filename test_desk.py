@@ -15,7 +15,7 @@ with sync_playwright() as p:
         page.press("#heard","Enter")
     assert count.inner_text() == "1 / 4"
     send("a wretch like me")
-    assert "Prepare slide" in page.inner_text("#up")
+    assert "Prepare slide" in page.text_content("#up")
     send("I once was lost")
     assert count.inner_text() == "1 / 4"
     page.select_option("#mode","Assist")
