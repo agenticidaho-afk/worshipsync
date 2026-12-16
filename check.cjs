@@ -1,0 +1,18 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const html = fs.readFileSync("WorshipSync.html","utf8");
+const src = html.split("<script>")[1].split("</script>")[0];
+new vm.Script(src);
+const match = vm.runInNewContext(src.slice(src.indexOf("const words="), src.indexOf("let slides="))+";match");
+const slides = ["Mercy in the valley", "There will be a bright morning", "The sky opens wide", "The sky opens wide"];
+assert.equal(match(slides,"there will be a bright morning").id,1);
+assert.equal(match(slides,"there will be a dark morning").score,5/6);
+assert.equal(match(slides,"in the valley there will be").id,1);
+assert.equal(match(slides,"the sky opens wide"),null);
+assert.equal(match(slides,"there will"),null);
+assert.equal(match(slides,""),null);
+assert.equal(match(slides,"go to the last slide"),null);
+assert.equal(match(["L’amour est ici"],"l'amour est ici").id,0);
+assert.equal(match(["Hallelujah hallelujah hallelujah"],"hallelujah hallelujah hallelujah"),null);
+console.log("9 matching checks passed");
