@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>WorshipSync · Rehearsal desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182f31;background:#f4f3ed;font:16px/1.5 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:24px}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #ccd4ca;padding-bottom:20px}strong{font-size:21px;letter-spacing:-1px}strong i{color:#148678}small,label,.tag{font-size:11px;font-weight:750;letter-spacing:1.5px;text-transform:uppercase}small{display:block;color:#516766}h1{font:normal 38px Georgia,serif;margin:22px 0 16px;overflow-wrap:anywhere}button,select,input,textarea{font:inherit;padding:10px 14px;background:white;border:1px solid #c9d3cd;border-radius:10px;color:inherit;max-width:100%;min-height:46px}button{cursor:pointer;font-weight:600;font-size:14px}button:hover{border-color:#127769;background:#e7f6ed}button:disabled{opacity:.48;cursor:default}.primary,.active{background:#10665e;color:white;border-color:transparent}.primary:hover,.active:hover{background:#104e47}section,aside,dialog{background:#fff;border:1px solid #dde0d8;border-radius:18px;padding:20px;color:inherit}article{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr);gap:18px}#stage{background:radial-gradient(ellipse at 80% 130%,#376d63,transparent 62%),#102c30;color:#fff;border-radius:14px;text-align:center;padding:22px;display:grid;grid-template-rows:auto 1fr auto;min-height:320px}#live{font:clamp(24px,2.5vw,36px)/1.4 Georgia,serif;align-self:center;white-space:pre-line;overflow-wrap:anywhere;margin:28px 0}#stage .row{justify-content:space-between;color:#abdfc9}progress{width:100%;height:6px;accent-color:#93dcc0}nav{margin-top:16px}nav button{flex:1}#list{max-height:465px;overflow:auto;margin-top:12px}#list button{text-align:left;width:100%;margin:4px 0;display:flex;gap:14px;overflow-wrap:anywhere}#list span{font-variant-numeric:tabular-nums;opacity:.8}#next{margin:6px 0;font-size:18px;white-space:pre-line;overflow-wrap:anywhere}aside .row{justify-content:space-between}section+section{margin-top:16px}#msg{color:#26655f;font-weight:600;margin:12px 0;overflow-wrap:anywhere}input{min-width:0;flex:1}form{display:flex;gap:8px;margin-top:12px}dialog{width:min(530px,96vw)}dialog::backdrop{background:#09292999}textarea,dialog input{width:100%}textarea{height:36vh}footer,p{font-size:14px;color:#536865}footer{padding:16px 0}#blank{color:#9d432a}#mode{flex:1}#cue{background:#eff6ee;border-radius:10px;padding:14px;margin-top:16px}#micStatus{font-size:14px;margin-top:8px}
+@media(max-width:800px){article{display:flex;flex-direction:column}main{padding:12px}section,aside{padding:12px}#stage{min-height:230px;padding:16px}h1{font-size:30px}button{padding:9px}nav{gap:5px}nav button{font-size:13px}#list{max-height:320px}}
+</style>
+<main>
+<header><div><strong><i>≋</i> WorshipSync</strong><small>Agentic Idaho · Rehearsal</small></div><div class="row"><button id="edit">Edit lyrics</button><button id="open" class="primary">Open projector ↗</button></div></header>
+<h1 id="name"></h1>
+<article><div>
+<section><div id="stage"><div class="row tag"><span id="state">Preview</span><span id="count"></span></div><div id="live"></div><progress id="bar"></progress></div>
+<nav><button id="prev">← Back</button><button id="forward" class="primary">Next →</button><button id="blank">Blackout</button></nav>
+<div id="cue"><small id="up">Up next</small><div id="next"></div></div>
+</section>
+<section>
+<div class="row"><label for="mode">Tracking</label><select id="mode"><option>Observe</option><option>Assist</option><option>Automatic</option></select><button id="stop">Stop</button></div>
+<div id="msg" role="status">Try the demo or enter words from a slide.</div>
+<div class="row"><button id="demo">Run demo</button><button id="mic">Start local mic</button><button id="accept" hidden>Take suggestion</button></div>
+<div id="micStatus"></div>
+<form id="test"><input id="heard" maxlength="500" aria-label="Simulated transcript" placeholder="Enter a sung phrase" required><button>Match</button></form>
+<p>Observe suggests only. Assist waits for approval. Automatic follows clear matches. Manual slide changes return to Observe. Esc stops tracking.</p>
+</section></div>
+<aside><div class="row"><label>Slide order</label><button id="reset">Restart</button></div><div id="list"></div><p>Choose a slide to take control. Move the projector window to a second display and double-click for full screen.</p></aside></article>
+<footer>Experimental build 0.1 · Rehearsals only · No account or autosave. Closing the page clears your set.</footer>
+</main>
+<dialog id="editor"><h2>Rehearsal set</h2><label for="title">Title</label><input id="title" maxlength="100"><p>Paste authorized lyrics. Leave a blank line between slides. Use up to four lines and 160 characters per slide.</p><textarea id="lyrics" maxlength="40000" aria-label="Lyrics"></textarea><p id="error" role="alert"></p><div class="row"><button id="save" class="primary">Load slides</button><button id="cancel">Cancel</button><button id="sample">Sample hymn</button><button id="export">Save text file</button></div><p>Import plain text with blank lines between slides. Keep exported files private.</p><input type="file" id="import" accept=".txt,text/plain" aria-label="Import text file"><div></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const hymn=`Amazing grace, how sweet the sound
+That saved a wretch like me
+
+I once was lost, but now am found
+Was blind, but now I see
+
+'Twas grace that taught my heart to fear
+And grace my fears relieved
+
+How precious did that grace appear
+The hour I first believed`;
+const words=s=>s.toLowerCase().replace(/['’]/g,'').match(/[\p{L}\p{N}]+/gu)||[];
+function match(slides,phrase){
+ const heard=words(phrase).slice(-10);
+ for(let n=heard.length;n>=3;n--){
+  const query=heard.slice(-n);
+  if(new Set(query).size<3)continue;
+  const scores=slides.map(line=>{
+   const w=words(line);
+   let best=0;
+   for(let i=0;i<=w.length-n;i++){
+    let hits=0;
+    for(let j=0;j<n;j++)if(w[i+j]===query[j])hits++;
+    best=Math.max(best,hits/n);
+   }
+   return best;
+  });
+  const high=Math.max(...scores);
+  if(high<.8)continue;
+  if(scores.filter(x=>high-x<.15).length!==1)return null;
+  return {id:scores.indexOf(high),score:high};
+ }
+ return null;
+}
+let slides=hymn.split('\n\n'),pos=0,dark=false,screenWin=null,proposal=null,timer,expiry,session=0,recognizer,release,sim=false;
+$('name').textContent='Amazing Grace';
+function paint(){
+ const line=dark?'':slides[pos];
+ $('live').textContent=dark?'Output blanked':line;
+ $('state').textContent=dark?'Blackout':screenWin&&!screenWin.closed?'Projector':'Preview';
+ $('count').textContent=(pos+1)+' / '+slides.length;
+ $('bar').max=slides.length;$('bar').value=pos+1;
+ $('prev').disabled=!pos;$('forward').disabled=pos===slides.length-1;
+ $('next').textContent=slides[pos+1]||'End of set';
+ $('blank').textContent=dark?'Restore':'Blackout';
+ [...$('list').children].forEach((el,i)=>{el.className=i===pos?'active':'';el.setAttribute('aria-current',String(i===pos))});
+ const active=$('list').children[pos],list=$('list');
+ if(active&& (active.offsetTop-list.scrollTop<list.offsetTop||active.offsetTop+active.offsetHeight>list.offsetTop+list.clientHeight+list.scrollTop))list.scrollTop=active.offsetTop-list.offsetTop;
+ if(screenWin&&!screenWin.closed){
+  try{
+   const b=screenWin.document.body;
+   b.textContent=line;b.style.fontSize='7vw';
+   for(let v=6.8;v>0.5&&(b.scrollHeight>screenWin.innerHeight||b.scrollWidth>screenWin.innerWidth);v-=.2)b.style.fontSize=v+'vw';
+  }catch{screenWin=null}
+ }
+}
+function build(){
+ $('list').replaceChildren(...slides.map((s,i)=>{
+  const b=document.createElement('button'),num=document.createElement('span');
+  num.textContent=String(i+1).padStart(2,'0');b.append(num,s.split('\n')[0]);b.onclick=()=>manual(i);return b;
+ }));paint();
+}
+function clearCue(){
+ $('up').textContent='Up next';$('cue').style.background='';
+ clearTimeout(expiry);proposal=null;$('accept').hidden=true}
+function halt(message='Stopped · Manual control'){
+ session++;clearCue();clearInterval(timer);sim=false;
+ if(recognizer){recognizer.abort();recognizer=null}
+ if(release){release();release=null}
+ $('mode').value='Observe';$('msg').textContent=message;$('micStatus').textContent='';
+}
+function manual(i){halt();pos=Math.min(slides.length-1,Math.max(0,i));paint()}
+function follow(phrase){
+ clearCue();
+ const hit=match(slides,phrase),msg=$('msg');
+ if(dark||!hit){msg.textContent='Hold · No unique match';return}
+ const id=hit.id;
+ msg.textContent='Slide '+(id+1)+' · '+Math.round(hit.score*100)+'% word match';
+ const tail=words(phrase),current=words(slides[pos]);
+ const almost=current.slice(-4,-1);
+ if(id===pos&&pos+1<slides.length&&current.length>=5&&hit.score===1&&
+   (tail.slice(-3).join(' ')===almost.join(' ')||tail.slice(-3).join(' ')===current.slice(-3).join(' '))){
+  $('up').textContent='Prepare slide '+(pos+2)+' · Line ending';
+  $('cue').style.background='#fce7ab';
+ }
+ if($('mode').value==='Automatic'&&Math.abs(id-pos)<=1&&hit.score===1){pos=id;paint()}
+ else if(id!==pos&&$('mode').value!=='Observe'){
+  proposal=id;$('accept').hidden=false;msg.textContent+=' · Confirm change';
+ }
+ expiry=setTimeout(()=>{clearCue();msg.textContent='Holding · Waiting for words'},5000);
+}
+$('accept').onclick=()=>{if(proposal!==null){pos=proposal;clearCue();paint();$('msg').textContent='Applied'}};
+$('mode').onchange=()=>{clearCue();$('msg').textContent=$('mode').value+' selected'};
+$('stop').onclick=()=>halt();$('reset').onclick=()=>manual(0);
+$('prev').onclick=()=>manual(pos-1);$('forward').onclick=()=>manual(pos+1);
+$('blank').onclick=()=>{dark=!dark;manual(pos)};
+$('open').onclick=()=>{
+ halt();if(screenWin&&!screenWin.closed){screenWin.focus();return}
+ screenWin=window.open('','_blank','popup,width=960,height=540');
+ if(!screenWin){$('msg').textContent='Allow a pop-up to open the projector';return}
+ const b=screenWin.document.body;screenWin.document.title='WorshipSync · Output';
+ b.style.cssText='background:black;color:white;display:grid;place-items:center;text-align:center;white-space:pre-line;overflow-wrap:anywhere;height:100vh;box-sizing:border-box;padding:4vw;margin:0;font:600 7vw/1.3 system-ui';
+ b.ondblclick=()=>b.requestFullscreen?.();screenWin.onresize=paint;
+ screenWin.onpagehide=()=>{screenWin=null;halt('Output disconnected');paint()};paint();
+};
+$('test').onsubmit=e=>{e.preventDefault();if(sim||recognizer||release)halt();follow($('heard').value);$('heard').value=''};
+$('demo').onclick=()=>{
+ halt();if(dark||screenWin&&!screenWin.closed){$('msg').textContent='Restore preview and close projector before demo';return}
+ sim=true;pos=0;paint();$('mode').value='Automatic';let i=0;
+ const tick=()=>{if(i>=slides.length){halt('Demo finished');return}follow(slides[i++]);$('msg').textContent='Demo · '+$('msg').textContent};
+ tick();timer=setInterval(tick,3200);
+};
+$('edit').onclick=()=>{halt();$('lyrics').value=slides.join('\n\n');$('title').value=$('name').textContent;$('error').textContent='';$('editor').showModal()};
+$('sample').onclick=()=>{$('title').value='Amazing Grace';$('lyrics').value=hymn};
+$('cancel').onclick=()=>$('editor').close();
+$('save').onclick=()=>{
+ const lines=$('lyrics').value.trim().split(/\n\s*\n/).map(s=>s.trim());
+ if(lines.length>200||lines.some(s=>!s||s.length>160||s.split('\n').length>4)){ $('error').textContent='Enter 1–200 slides within the limits above.';return }
+ halt();if(screenWin&&!screenWin.closed)dark=true;
+ slides=lines;pos=0;$('name').textContent=$('title').value.trim()||'Untitled';build();$('editor').close();
+};
+document.onkeydown=e=>{
+ if(e.key==='Escape')halt();
+ if($('editor').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(e.key==='ArrowRight')$('forward').click();if(e.key==='ArrowLeft')$('prev').click();
+};
+window.onpagehide=()=>{halt();screenWin?.close()};
+build();
+$('export').onclick=()=>{
+ const a=document.createElement('a');
+ const uri=URL.createObjectURL(new Blob([$('lyrics').value],{type:'text/plain'}));
+ a.href=uri;a.download='WorshipSync-set.txt';a.click();setTimeout(()=>URL.revokeObjectURL(uri),10000);
+};
+$('import').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';
+ if(!f)return;
+ if(f.size>160000){$('error').textContent='Text file too large';return}
+ try{
+  const value=await f.text();
+  if(value.length>40000||value.includes('\0'))throw Error();
+  $('lyrics').value=value;$('error').textContent='';
+ }catch{$('error').textContent='Choose a plain text file up to 40,000 characters.'}
+};
+const desktop=location.origin==='http://127.0.0.1:8765'&&location.hash.startsWith('#local-');
+const key=desktop?location.hash.slice(7):'';
+if(desktop)$('mic').textContent='Start Whisper';
+async function whisper(id){
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ const close=()=>stream.getTracks().forEach(t=>t.stop());
+ if(id!==session){close();return}
+ release=close;
+ const context=new AudioContext({sampleRate:16000});
+ release=()=>{close();context.close()};
+ const src=context.createMediaStreamSource(stream),node=context.createScriptProcessor(4096,1,1);
+ let blocks=[],busy=false;
+ const ctrl=new AbortController();
+ release=()=>{ctrl.abort();node.disconnect();src.disconnect();close();context.close()};
+ stream.getAudioTracks()[0].onended=()=>{if(id===session)halt('Microphone disconnected')};
+ node.onaudioprocess=async e=>{
+  if(id!==session)return;
+  blocks.push(e.inputBuffer.getChannelData(0).slice());
+  if(blocks.length>12)blocks.shift();
+  if(busy||blocks.length<8)return;
+  busy=true;
+  const audio=new Float32Array(blocks.length*4096);
+  blocks.forEach((b,i)=>audio.set(b,i*4096));blocks=blocks.slice(-5);
+  const start=performance.now();
+  const timeout=setTimeout(()=>ctrl.abort(),5000);
+  try{
+   const r=await fetch('/listen',{method:'POST',headers:{'X-Session':key,'Content-Type':'application/octet-stream'},body:audio,signal:ctrl.signal,redirect:'error'});
+   if(!r.ok)throw Error();
+   const transcript=await r.text();
+   if(id===session)follow(performance.now()-start<3000?transcript:'');
+  }catch{if(id===session)halt('Whisper unavailable · Check desktop helper')}
+  finally{clearTimeout(timeout);busy=false}
+ };
+ src.connect(node);node.connect(context.destination);await context.resume();
+ if(id===session)$('micStatus').textContent='Listening · Desktop Whisper';
+}
+$('mic').onclick=async()=>{
+ halt('Starting in Observe · Select Assist or Automatic when ready');
+ if(dark){halt('Restore the output before listening');return}
+ const id=session;
+ try{
+  if(desktop){await whisper(id);return}
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const options={langs:['en-US'],processLocally:true};
+  if(!R?.available||!('processLocally' in R.prototype))throw Error();
+  let status=await R.available(options);
+  if(id===session&&status==='downloadable'&&R.install&&confirm('Download the browser’s English speech pack? This requires internet for setup.')){
+   if(await R.install(options))status=await R.available(options);
+  }
+  if(id!==session)return;
+  if(status!=='available'){
+   halt('Local English pack unavailable · Use desktop Whisper or manual mode');return
+  }
+  const rec=new R();recognizer=rec;rec.processLocally=true;
+  if(rec.processLocally!==true)throw Error();
+  rec.lang='en-US';rec.continuous=true;rec.interimResults=true;
+  rec.onstart=()=>{if(id===session)$('micStatus').textContent='Listening · On-device English'};
+  rec.onresult=e=>{
+   if(id!==session)return;
+   const last=e.results[e.results.length-1];
+   if(last.isFinal||$('mode').value==='Observe')follow(last[0].transcript);
+  };
+  rec.onerror=()=>{if(id===session)halt('Mic stopped · Check local speech support and permissions')};
+  rec.onend=()=>{if(id===session)halt('Local recognition ended')};
+  rec.start();
+ }catch{if(id===session)halt('Local mic unavailable · Try desktop Whisper or manual mode')}
+};
+</script>
+</html>

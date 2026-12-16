@@ -1,6 +1,6 @@
 # Roadmap
 
-All milestones are proposed unless explicitly marked complete.
+The browser desk supports text matching, a demo, optional local microphone input and a separate projection window. The milestones below require further validation.
 
 - [ ] 0.1: public repository, license, security settings, policies and threat model.
   - [x] Public repository created with Apache-2.0 license.

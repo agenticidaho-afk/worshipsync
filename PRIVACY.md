@@ -1,3 +1,7 @@
-# Privacy commitments (design requirements)
+# Rehearsal prototype privacy
 
-Process audio locally after explicit microphone permission. Keep transient audio in memory only by default; no persistent audio recording, transcript history, telemetry, mandatory account or cloud inference. Diagnostic exports must be opt-in and scrubbed. Store pairing secrets using OS-provided secure storage where available. Allow removal of imported songs and pairing data. Use authorized lyrics and recordings only. Initial model downloads may require internet; service-time processing should not. Publish actual data flows and exceptions before releasing a build. These are design goals, not a statement of current software behavior.
+The desk keeps lyrics and matching state in memory. Save text file deliberately writes lyrics to your downloads. Treat those files as private. Browser history, session restoration and operating system permissions are outside the app’s control.
+
+The sample and typed phrases require no microphone. The browser mic requests local processing and stops if the required API is unavailable. A browser language pack may need downloading. The optional desktop mode sends short overlapping audio buffers to the loopback Python process. It returns text to the tab. Stop releases capture. In-flight inference can finish after Stop, but its results are discarded.
+
+The app includes no account, analytics, persistent transcript log or external inference endpoint. Visiting the website, downloading dependencies, models and speech packs involves their respective hosts. Only use authorized lyrics and audio. Avoid sharing recordings, set files, session URLs or personal data in reports.
