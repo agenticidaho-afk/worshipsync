@@ -1,0 +1,19 @@
+name: Check production download
+on:
+  workflow_dispatch:
+  push:
+    branches: [verify-production]
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install playwright==1.55.0
+          .venv/bin/python verify_download.py
