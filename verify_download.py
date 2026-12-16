@@ -14,6 +14,10 @@ with sync_playwright() as p:
     download = event.value
     assert download.suggested_filename == "WorshipSync.html"
     data = download.path().read_bytes()
+    expected = Path("WorshipSync.html").read_bytes()
+    if data != expected:
+        pos = next((i for i,(a,b) in enumerate(zip(data,expected)) if a!=b),min(len(data),len(expected)))
+        print("Sizes and first changed byte",len(data),len(expected),pos,repr(data[pos:pos+110]))
     assert data == Path("WorshipSync.html").read_bytes(), sha256(data).hexdigest()
     print("Production download matches source", sha256(data).hexdigest())
     page.context.set_offline(True)
