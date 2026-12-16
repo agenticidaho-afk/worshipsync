@@ -1,6 +1,6 @@
 # Security policy
 
-This is a design-stage project with no supported production releases yet.
+This is a rehearsal prototype with no supported production releases yet.
 
 Report suspected vulnerabilities using GitHub private vulnerability reporting if enabled. Otherwise contact AgenticIdaho@gmail.com to arrange a confidential reporting channel; do not send credentials, church configurations, personal information or sensitive recordings in email or public issues. Do not test against a church or third-party system without permission.
 

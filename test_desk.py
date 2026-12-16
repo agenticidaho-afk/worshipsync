@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+    browser = p.chromium.launch(args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"],executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
     page = browser.new_page(viewport={"width":1200,"height":960})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -14,6 +14,8 @@ with sync_playwright() as p:
         page.fill("#heard", s)
         page.press("#heard","Enter")
     assert count.inner_text() == "1 / 4"
+    send("a wretch like me")
+    assert "Prepare slide" in page.inner_text("#up")
     send("I once was lost")
     assert count.inner_text() == "1 / 4"
     page.select_option("#mode","Assist")
@@ -55,6 +57,22 @@ with sync_playwright() as p:
     assert count.inner_text()=="2 / 4"
     page.press("body","Escape")
     assert page.input_value("#mode")=="Observe"
+    assert not errors,errors
+    # Browser microphone pipeline with synthetic input and a stubbed local response.
+    def route(request):
+        if request.request.url.endswith("/listen"):
+            assert request.request.headers["x-session"]=="fake"
+            assert len(request.request.post_data_buffer)>=65536
+            request.fulfill(body="I once was lost",content_type="text/plain")
+        else:
+            request.fulfill(path="WorshipSync.html",content_type="text/html")
+    page.route("http://127.0.0.1:8765/**",route)
+    page.goto("http://127.0.0.1:8765/#local-fake")
+    page.click("#mic")
+    page.wait_for_function("document.querySelector('#micStatus').textContent.includes('Listening')",timeout=10000)
+    page.select_option("#mode","Automatic")
+    page.wait_for_function("document.querySelector('#count').textContent==='2 / 4'",timeout=10000)
+    page.click("#stop")
     assert not errors,errors
     browser.close()
     print("Browser checks passed")

@@ -14,7 +14,7 @@
 <article><div>
 <section><div id="stage"><div class="row tag"><span id="state">Preview</span><span id="count"></span></div><div id="live"></div><progress id="bar"></progress></div>
 <nav><button id="prev">← Back</button><button id="forward" class="primary">Next →</button><button id="blank">Blackout</button></nav>
-<div id="cue"><small>Up next</small><div id="next"></div></div>
+<div id="cue"><small id="up">Up next</small><div id="next"></div></div>
 </section>
 <section>
 <div class="row"><label for="mode">Tracking</label><select id="mode"><option>Observe</option><option>Assist</option><option>Automatic</option></select><button id="stop">Stop</button></div>
@@ -27,7 +27,7 @@
 <aside><div class="row"><label>Slide order</label><button id="reset">Restart</button></div><div id="list"></div><p>Choose a slide to take control. Move the projector window to a second display and double-click for full screen.</p></aside></article>
 <footer>Experimental build 0.1 · Rehearsals only · No account or autosave. Closing the page clears your set.</footer>
 </main>
-<dialog id="editor"><h2>Rehearsal set</h2><label for="title">Title</label><input id="title" maxlength="100"><p>Paste authorized lyrics. Leave a blank line between slides. Use up to four lines and 160 characters per slide.</p><textarea id="lyrics" maxlength="40000" aria-label="Lyrics"></textarea><p id="error" role="alert"></p><div class="row"><button id="save" class="primary">Load slides</button><button id="cancel">Cancel</button><button id="sample">Sample hymn</button></div></dialog>
+<dialog id="editor"><h2>Rehearsal set</h2><label for="title">Title</label><input id="title" maxlength="100"><p>Paste authorized lyrics. Leave a blank line between slides. Use up to four lines and 160 characters per slide.</p><textarea id="lyrics" maxlength="40000" aria-label="Lyrics"></textarea><p id="error" role="alert"></p><div class="row"><button id="save" class="primary">Load slides</button><button id="cancel">Cancel</button><button id="sample">Sample hymn</button><button id="export">Save text file</button></div><p>Import plain text with blank lines between slides. Keep exported files private.</p><input type="file" id="import" accept=".txt,text/plain" aria-label="Import text file"><div></div></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -93,7 +93,9 @@ function build(){
   num.textContent=String(i+1).padStart(2,'0');b.append(num,s.split('\n')[0]);b.onclick=()=>manual(i);return b;
  }));paint();
 }
-function clearCue(){clearTimeout(expiry);proposal=null;$('accept').hidden=true}
+function clearCue(){
+ $('up').textContent='Up next';$('cue').style.background='';
+ clearTimeout(expiry);proposal=null;$('accept').hidden=true}
 function halt(message='Stopped · Manual control'){
  session++;clearCue();clearInterval(timer);sim=false;
  if(recognizer){recognizer.abort();recognizer=null}
@@ -107,6 +109,13 @@ function follow(phrase){
  if(dark||!hit){msg.textContent='Hold · No unique match';return}
  const id=hit.id;
  msg.textContent='Slide '+(id+1)+' · '+Math.round(hit.score*100)+'% word match';
+ const tail=words(phrase),current=words(slides[pos]);
+ const almost=current.slice(-4,-1);
+ if(id===pos&&pos+1<slides.length&&current.length>=5&&hit.score===1&&
+   (tail.slice(-3).join(' ')===almost.join(' ')||tail.slice(-3).join(' ')===current.slice(-3).join(' '))){
+  $('up').textContent='Prepare slide '+(pos+2)+' · Line ending';
+  $('cue').style.background='#fce7ab';
+ }
  if($('mode').value==='Automatic'&&Math.abs(id-pos)<=1&&hit.score===1){pos=id;paint()}
  else if(id!==pos&&$('mode').value!=='Observe'){
   proposal=id;$('accept').hidden=false;msg.textContent+=' · Confirm change';
@@ -150,6 +159,21 @@ document.onkeydown=e=>{
 };
 window.onpagehide=()=>{halt();screenWin?.close()};
 build();
+$('export').onclick=()=>{
+ const a=document.createElement('a');
+ const uri=URL.createObjectURL(new Blob([$('lyrics').value],{type:'text/plain'}));
+ a.href=uri;a.download='WorshipSync-set.txt';a.click();setTimeout(()=>URL.revokeObjectURL(uri),10000);
+};
+$('import').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';
+ if(!f)return;
+ if(f.size>160000){$('error').textContent='Text file too large';return}
+ try{
+  const value=await f.text();
+  if(value.length>40000||value.includes('\0'))throw Error();
+  $('lyrics').value=value;$('error').textContent='';
+ }catch{$('error').textContent='Choose a plain text file up to 40,000 characters.'}
+};
 const desktop=location.origin==='http://127.0.0.1:8765'&&location.hash.startsWith('#local-');
 const key=desktop?location.hash.slice(7):'';
 if(desktop)$('mic').textContent='Start Whisper';
@@ -174,13 +198,14 @@ async function whisper(id){
   const audio=new Float32Array(blocks.length*4096);
   blocks.forEach((b,i)=>audio.set(b,i*4096));blocks=blocks.slice(-5);
   const start=performance.now();
+  const timeout=setTimeout(()=>ctrl.abort(),5000);
   try{
    const r=await fetch('/listen',{method:'POST',headers:{'X-Session':key,'Content-Type':'application/octet-stream'},body:audio,signal:ctrl.signal,redirect:'error'});
    if(!r.ok)throw Error();
    const transcript=await r.text();
    if(id===session)follow(performance.now()-start<3000?transcript:'');
   }catch{if(id===session)halt('Whisper unavailable · Check desktop helper')}
-  finally{busy=false}
+  finally{clearTimeout(timeout);busy=false}
  };
  src.connect(node);node.connect(context.destination);await context.resume();
  if(id===session)$('micStatus').textContent='Listening · Desktop Whisper';
@@ -194,7 +219,10 @@ $('mic').onclick=async()=>{
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;
   const options={langs:['en-US'],processLocally:true};
   if(!R?.available||!('processLocally' in R.prototype))throw Error();
-  const status=await R.available(options);
+  let status=await R.available(options);
+  if(id===session&&status==='downloadable'&&R.install&&confirm('Download the browser’s English speech pack? This requires internet for setup.')){
+   if(await R.install(options))status=await R.available(options);
+  }
   if(id!==session)return;
   if(status!=='available'){
    halt('Local English pack unavailable · Use desktop Whisper or manual mode');return
