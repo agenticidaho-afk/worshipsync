@@ -69,9 +69,9 @@ with sync_playwright() as p:
     page.route("http://127.0.0.1:8765/**",route)
     page.goto("http://127.0.0.1:8765/#local-fake")
     page.click("#mic")
-    page.wait_for_function("document.querySelector('#micStatus').textContent.includes('Listening')",timeout=10000)
+    page.locator("#micStatus").filter(has_text="Listening").wait_for(timeout=10000)
     page.select_option("#mode","Automatic")
-    page.wait_for_function("document.querySelector('#count').textContent==='2 / 4'",timeout=10000)
+    page.locator("#count").filter(has_text="2 / 4").wait_for(timeout=10000)
     page.click("#stop")
     assert not errors,errors
     browser.close()
